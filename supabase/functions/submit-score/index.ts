@@ -72,8 +72,12 @@ Deno.serve(async (req: Request) => {
 
   // 4) simpan (service role melewati RLS; pemain tidak bisa menulis langsung)
   const admin = createClient(url, service);
-  const { data: prof } = await admin.from("profiles").select("banned").eq("id", userId).maybeSingle();
-  if (!prof) return json({ error: "Profil tidak ditemukan" }, 403);
+  const { data: prof, error: perr } = await admin.from("profiles").select("banned").eq("id", userId).maybeSingle();
+  if (perr) {
+    console.error("profil gagal dibaca:", perr.code, perr.message);
+    return json({ error: "Gagal membaca profil (" + (perr.code ?? "?") + "): " + perr.message }, 500);
+  }
+  if (!prof) return json({ error: "Profil tidak ditemukan untuk akun " + userId }, 403);
   if (prof.banned) return json({ error: "Akunmu diblokir" }, 403);
 
   const { error: ierr } = await admin.from("scores").insert({
